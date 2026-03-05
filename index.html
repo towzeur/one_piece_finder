@@ -1588,8 +1588,8 @@
           '</div>';
 
         // Open details panel if closed
-        if (!LEFT_PANELS.details) {
-          LEFT_PANELS.details = true;
+        if (!RIGHT_PANELS.details) {
+          RIGHT_PANELS.details = true;
           document.getElementById('p-details').classList.add('open');
           document.getElementById('tb-details').classList.add('on');
           applyLayout();
@@ -1730,7 +1730,7 @@
         computeScores();
         drawMarkers();
         buildHeatmap();   // always rebuilt
-        if (RIGHT_OPEN) renderRanking();
+        if (RIGHT_PANELS.ranking) renderRanking();
       }
 
       /* ── Init map ── */
