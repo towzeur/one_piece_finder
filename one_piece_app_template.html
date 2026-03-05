@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>🏴‍☠️ One Piece Finder — 651m</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet">
+
+  <style>
+    /* ═══════════════════════════════════════════
+   TOKENS
+═══════════════════════════════════════════ */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #09090f
+    }
+
+    :root {
+      --gold: #F5C518;
+      --gold-d: #C9A014;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #60a5fa;
+      --purple: #a78bfa;
+      --orange: #fb923c;
+      --cyan: #22d3ee;
+      --pink: #f472b6;
+
+      --bg: rgba(10, 10, 18, 0.97);
+      --bg-hover: rgba(255, 255, 255, 0.04);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-gold: rgba(245, 197, 24, 0.25);
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --dim: #94a3b8;
+
+      --font: 'Inter', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', 'Courier New', monospace;
+
+      --r: 12px;
+      --rs: 7px;
+      --shadow: 0 20px 60px rgba(0, 0, 0, .85), 0 4px 16px rgba(0, 0, 0, .5);
+
+      --topbar: 48px;
+      --left-w: 290px;
+      /* scoring + details */
+      --right-w: 310px;
+      /* ranking */
+    }
+
+    /* ═══════════════════════════════════════════
+   MAP — fills the space between sidebars
+═══════════════════════════════════════════ */
+    #map {
+      position: fixed;
+      top: var(--topbar);
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 1;
+      transition: left .25s, right .25s;
+    }
+
+    body.left-open #map {
+      left: var(--left-w)
+    }
+
+    body.right-open #map {
+      right: var(--right-w)
+    }
+
+    /* ═══════════════════════════════════════════
+   TOPBAR
+═══════════════════════════════════════════ */
+    #topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--topbar);
+      z-index: 900;
+      background: rgba(9, 9, 15, .97);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      font-family: var(--font);
+      backdrop-filter: blur(20px);
+    }
+
+    .tb-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 18px;
+      border-right: 1px solid var(--border);
+      height: 100%;
+      flex-shrink: 0;
+    }
+
+    .tb-brand-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: .4px
+    }
+
+    .tb-brand-sub {
+      font-size: 10px;
+      color: var(--muted)
+    }
+
+    .tb-nav {
+      display: flex;
+      align-items: center;
+      height: 100%
+    }
+
+    .tb-btn {
+      height: 100%;
+      padding: 0 15px;
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--border);
+      color: var(--dim);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      transition: all .15s;
+      white-space: nowrap;
+      position: relative;
+    }
+
+    .tb-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text)
+    }
+
+    .tb-btn.on {
+      color: var(--gold);
+      background: rgba(245, 197, 24, .06)
+    }
+
+    .tb-btn.on::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--gold)
+    }
+
+    .tb-space {
+      flex: 1
+    }
+
+    #tb-stats {
+      padding: 0 16px;
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--muted);
+      border-left: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    #tb-stats b {
+      color: var(--green)
+    }
+
+    /* ═══════════════════════════════════════════
+   SIDEBARS
+═══════════════════════════════════════════ */
+    #sidebar-left,
+    #sidebar-right {
+      position: fixed;
+      top: var(--topbar);
+      bottom: 0;
+      z-index: 800;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+
+    #sidebar-left {
+      left: 0;
+      width: var(--left-w);
+      border-right: 1px solid var(--border);
+      transform: translateX(-100%);
+      transition: transform .25s;
+    }
+
+    #sidebar-right {
+      right: 0;
+      width: var(--right-w);
+      border-left: 1px solid var(--border);
+      transform: translateX(100%);
+      transition: transform .25s;
+    }
+
+    body.left-open #sidebar-left {
+      transform: translateX(0)
+    }
+
+    body.right-open #sidebar-right {
+      transform: translateX(0)
+    }
+
+    /* ═══════════════════════════════════════════
+   PANELS inside sidebars
+   — each panel flex-col, takes its share
+═══════════════════════════════════════════ */
+    .panel {
+      display: none;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font);
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .panel.open {
+      display: flex
+    }
+
+    .panel:last-child {
+      border-bottom: none
+    }
+
+    /* Scoring takes 45%, details takes 55% when both open */
+    #p-scoring {
+      flex: 45 1 0
+    }
+
+    #p-details {
+      flex: 55 1 0
+    }
+
+    /* Ranking fills full right sidebar */
+    #p-ranking {
+      flex: 1;
+      border-bottom: none
+    }
+
+    .ph {
+      /* panel header */
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      height: 42px;
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, .018);
+    }
+
+    .ph-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: .2px;
+    }
+
+    .pb {
+      /* panel body */
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      min-height: 0;
+    }
+
+    .pb::-webkit-scrollbar {
+      width: 3px
+    }
+
+    .pb::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, .1);
+      border-radius: 2px
+    }
+
+    /* ═══════════════════════════════════════════
+   FLOATING CONTROL — bottom right, always visible
+═══════════════════════════════════════════ */
+    #p-ctrl {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      width: 210px;
+      z-index: 850;
+      background: var(--bg);
+      border: 1px solid var(--border-gold);
+      border-radius: var(--r);
+      box-shadow: var(--shadow);
+      padding: 13px 15px;
+      font-family: var(--font);
+      pointer-events: all;
+      transition: right .25s;
+    }
+
+    body.right-open #p-ctrl {
+      right: calc(var(--right-w) + 14px)
+    }
+
+    .ctrl-n {
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--green);
+      line-height: 1;
+      text-align: center;
+      font-family: var(--mono);
+    }
+
+    .ctrl-sub {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      margin: 2px 0 9px
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin: 6px 0
+    }
+
+    .legend-i {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      color: var(--dim)
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0
+    }
+
+    /* ═══════════════════════════════════════════
+   LAYERS DROPDOWN
+═══════════════════════════════════════════ */
+    #p-layers {
+      display: none;
+      position: fixed;
+      top: var(--topbar);
+      right: 0;
+      background: var(--bg);
+      border-left: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 0 0 var(--r);
+      padding: 14px;
+      z-index: 870;
+      width: 210px;
+      box-shadow: var(--shadow);
+      font-family: var(--font);
+      transition: right .25s;
+    }
+
+    body.right-open #p-layers {
+      right: var(--right-w)
+    }
+
+    /* ═══════════════════════════════════════════
+   COMPONENTS
+═══════════════════════════════════════════ */
+    .sep {
+      height: 1px;
+      background: var(--border);
+      margin: 10px 0
+    }
+
+    .section-lbl {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: .7px;
+      text-transform: uppercase;
+      margin: 12px 0 7px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .section-lbl::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border)
+    }
+
+    .sl-row {
+      margin: 8px 0
+    }
+
+    .sl-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--dim);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .sl-val {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold);
+      min-width: 38px;
+      text-align: right
+    }
+
+    input[type=range] {
+      width: 100%;
+      height: 4px;
+      appearance: none;
+      background: rgba(255, 255, 255, .1);
+      border-radius: 2px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      background: var(--gold);
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 0 7px rgba(245, 197, 24, .5);
+      transition: transform .1s;
+    }
+
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.25)
+    }
+
+    .ck {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--dim);
+      cursor: pointer;
+      user-select: none;
+      padding: 6px 0;
+      font-weight: 500;
+      transition: color .15s;
+    }
+
+    .ck:hover {
+      color: var(--text)
+    }
+
+    .ck input[type=checkbox] {
+      width: 13px;
+      height: 13px;
+      accent-color: var(--green);
+      cursor: pointer
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: var(--rs);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .15s;
+      white-space: nowrap;
+      text-decoration: none;
+      border: 1px solid transparent;
+    }
+
+    .btn-p {
+      background: rgba(245, 197, 24, .1);
+      border-color: var(--border-gold);
+      color: var(--gold)
+    }
+
+    .btn-p:hover {
+      background: rgba(245, 197, 24, .22)
+    }
+
+    .btn-g {
+      background: rgba(255, 255, 255, .05);
+      border-color: var(--border);
+      color: var(--dim)
+    }
+
+    .btn-g:hover {
+      background: rgba(255, 255, 255, .1);
+      color: var(--text)
+    }
+
+    .btn-sm {
+      padding: 3px 8px;
+      font-size: 11px
+    }
+
+    .x-btn {
+      background: rgba(255, 255, 255, .06);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all .15s;
+      flex-shrink: 0;
+    }
+
+    .x-btn:hover {
+      background: rgba(239, 68, 68, .15);
+      color: var(--red);
+      border-color: rgba(239, 68, 68, .3)
+    }
+
+    .bar-w {
+      margin: 6px 0
+    }
+
+    .bar-h {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--dim);
+      margin-bottom: 3px;
+      font-weight: 500
+    }
+
+    .bar-v {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600
+    }
+
+    .bar-bg {
+      height: 6px;
+      background: rgba(255, 255, 255, .07);
+      border-radius: 3px;
+      overflow: hidden
+    }
+
+    .bar-f {
+      height: 6px;
+      border-radius: 3px;
+      transition: width .35s ease
+    }
+
+    .bar-d {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px
+    }
+
+    .igrid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin: 9px 0
+    }
+
+    .icell {
+      background: rgba(255, 255, 255, .04);
+      border: 1px solid var(--border);
+      border-radius: var(--rs);
+      padding: 8px 10px
+    }
+
+    .icell-l {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: .4px
+    }
+
+    .icell-v {
+      font-size: 15px;
+      font-weight: 700;
+      font-family: var(--mono);
+      margin-top: 3px
+    }
+
+    .rank-badge {
+      width: 27px;
+      height: 27px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+      font-family: var(--mono);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .4);
+    }
+
+    .rank-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, .04);
+      cursor: pointer;
+      transition: background .12s;
+    }
+
+    .rank-item:hover {
+      background: rgba(255, 255, 255, .03)
+    }
+
+    .rank-info {
+      flex: 1;
+      min-width: 0
+    }
+
+    .rank-score {
+      font-size: 14px;
+      font-weight: 700;
+      font-family: var(--mono);
+      line-height: 1.2
+    }
+
+    .rank-gps {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+      margin-top: 1px
+    }
+
+    .rank-meta {
+      font-size: 11px;
+      color: #3a4455;
+      margin-top: 1px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap
+    }
+
+    .rank-acts {
+      display: flex;
+      gap: 3px;
+      flex-shrink: 0
+    }
+
+    .ra {
+      background: rgba(255, 255, 255, .06);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      width: 27px;
+      height: 27px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all .12s;
+    }
+
+    .ra:hover {
+      background: rgba(245, 197, 24, .15);
+      color: var(--gold);
+      border-color: var(--border-gold)
+    }
+
+    .search {
+      width: 100%;
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid var(--border);
+      border-radius: var(--rs);
+      color: var(--text);
+      padding: 7px 11px;
+      font-size: 12px;
+      font-family: var(--font);
+      outline: none;
+      transition: border-color .15s;
+    }
+
+    .search:focus {
+      border-color: var(--border-gold)
+    }
+
+    .search::placeholder {
+      color: var(--muted)
+    }
+
+    .info-box {
+      background: rgba(96, 165, 250, .07);
+      border: 1px solid rgba(96, 165, 250, .15);
+      border-radius: var(--rs);
+      padding: 9px 11px;
+      font-size: 12px;
+      color: var(--blue);
+      line-height: 1.6;
+      margin: 7px 0;
+    }
+
+    .warn {
+      background: rgba(239, 68, 68, .07);
+      border: 1px solid rgba(239, 68, 68, .18);
+      border-radius: var(--rs);
+      padding: 7px 11px;
+      font-size: 11px;
+      color: var(--red);
+      display: none;
+      margin: 5px 0;
+    }
+
+    .warn.on {
+      display: block
+    }
+
+    .wtotal {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: rgba(255, 255, 255, .03);
+      border: 1px solid var(--border);
+      border-radius: var(--rs);
+      font-size: 12px;
+      color: var(--dim);
+      margin-top: 5px;
+      font-weight: 500;
+    }
+
+    /* ═══════════════════════════════════════════
+   LEAFLET OVERRIDES
+═══════════════════════════════════════════ */
+    .leaflet-tooltip {
+      background: rgba(9, 9, 15, .95) !important;
+      border: 1px solid rgba(255, 255, 255, .12) !important;
+      color: #e2e8f0 !important;
+      font-family: var(--font) !important;
+      font-size: 12px !important;
+      font-weight: 500 !important;
+      border-radius: 8px !important;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, .7) !important;
+      padding: 8px 12px !important;
+      line-height: 1.5 !important;
+    }
+
+    .leaflet-tooltip::before {
+      display: none !important
+    }
+
+    .leaflet-control-layers {
+      background: rgba(9, 9, 15, .95) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: var(--rs) !important;
+      color: var(--text) !important;
+      font-family: var(--font) !important;
+      font-size: 12px !important;
+    }
+
+    .leaflet-control-layers label {
+      color: var(--text) !important
+    }
+
+    /* ═══════════════════════════════════════════
+   LOADING
+═══════════════════════════════════════════ */
+    #loading {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #09090f;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      transition: opacity .5s;
+      font-family: var(--font);
+    }
+
+    #loading.done {
+      opacity: 0;
+      pointer-events: none
+    }
+
+    .ld-icon {
+      font-size: 42px
+    }
+
+    .ld-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gold)
+    }
+
+    .ld-msg {
+      font-size: 13px;
+      color: var(--muted)
+    }
+
+    .ld-bar {
+      width: 280px;
+      height: 3px;
+      background: rgba(255, 255, 255, .07);
+      border-radius: 2px
+    }
+
+    .ld-fill {
+      height: 3px;
+      background: linear-gradient(90deg, var(--gold-d), var(--gold));
+      border-radius: 2px;
+      transition: width .3s
+    }
+
+    .ld-detail {
+      font-size: 11px;
+      color: #2d3748;
+      font-family: var(--mono)
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- LOADING -->
+  <div id="loading">
+    <div class="ld-icon">🏴‍☠️</div>
+    <div class="ld-title">One Piece Finder</div>
+    <div class="ld-msg" id="ld-msg">Initializing...</div>
+    <div class="ld-bar">
+      <div class="ld-fill" id="ld-bar" style="width:0%"></div>
+    </div>
+    <div class="ld-detail" id="ld-detail">Searching for the submerged zone at 651 m</div>
+  </div>
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div class="tb-brand">
+      <span style="font-size:18px">🏴‍☠️</span>
+      <div>
+        <div class="tb-brand-name">ONE PIECE FINDER</div>
+        <div class="tb-brand-sub">651 m — Sea of Japan</div>
+      </div>
+    </div>
+    <nav class="tb-nav">
+      <button class="tb-btn" id="tb-scoring" onclick="toggleLeft('p-scoring','tb-scoring')">
+        ⚖️ Scoring
+      </button>
+      <button class="tb-btn on" id="tb-details" onclick="toggleLeft('p-details','tb-details')">
+        📊 Details
+      </button>
+      <button class="tb-btn on" id="tb-ranking" onclick="toggleRight()">
+        📋 Ranking
+      </button>
+      <button class="tb-btn" id="tb-layers" onclick="openLayers()">
+        🗺️ Layers
+      </button>
+    </nav>
+    <div class="tb-space"></div>
+    <div id="tb-stats">Loading…</div>
+  </div>
+
+  <!-- MAP -->
+  <div id="map"></div>
+
+  <!-- ══════ LEFT SIDEBAR ══════ -->
+  <div id="sidebar-left">
+
+    <!-- Scoring panel -->
+    <div class="panel" id="p-scoring">
+      <div class="ph">
+        <div class="ph-title">⚖️ Scoring</div>
+        <button class="x-btn" onclick="toggleLeft('p-scoring','tb-scoring')">✕</button>
+      </div>
+      <div class="pb">
+
+        <!-- ── FILTERS ── -->
+        <div class="section-lbl">Filters</div>
+        <div class="sl-row">
+          <div class="sl-label"><span>Minimum score</span><span class="sl-val" id="v-minscore">0</span></div>
+          <input type="range" id="sl-minscore" min="0" max="100" value="0" step="1"
+            oninput="onCfg('minScore',this.value,'v-minscore','')">
+        </div>
+        <div class="sl-row">
+          <div class="sl-label"><span>Depth tolerance</span><span class="sl-val" id="v-tol">60 m</span></div>
+          <input type="range" id="sl-tol" min="10" max="100" value="60" step="5"
+            oninput="onCfg('tol',this.value,'v-tol',' m')">
+        </div>
+        <div class="sl-row">
+          <div class="sl-label"><span>Max slope</span><span class="sl-val" id="v-slope">12°</span></div>
+          <input type="range" id="sl-slope" min="1" max="45" value="12" step="1"
+            oninput="onCfg('maxSlope',this.value,'v-slope','°')">
+        </div>
+        <label class="ck">
+          <input type="checkbox" id="cb-sw" checked onchange="refresh()">
+          SW visibility filter (mandatory)
+        </label>
+
+        <!-- ── CRITERIA WEIGHTS ── -->
+        <div class="section-lbl">Criteria weights</div>
+        <div class="warn" id="w-warn">⚠️ Total ≠ 100% — automatically normalized.</div>
+        <div class="sl-row">
+          <div class="sl-label"><span style="color:var(--blue)">● Depth match</span><span class="sl-val"
+              id="v-w-depth">30%</span></div>
+          <input type="range" id="sl-w-depth" min="0" max="100" value="30" step="5" oninput="onW('depth',this.value)">
+        </div>
+        <div class="sl-row">
+          <div class="sl-label"><span style="color:var(--green)">● Slope stability</span><span class="sl-val"
+              id="v-w-slope">20%</span></div>
+          <input type="range" id="sl-w-slope" min="0" max="100" value="20" step="5" oninput="onW('slope',this.value)">
+        </div>
+        <div class="sl-row">
+          <div class="sl-label"><span style="color:var(--purple)">● Clay sediment</span><span class="sl-val"
+              id="v-w-sed">20%</span></div>
+          <input type="range" id="sl-w-sed" min="0" max="100" value="20" step="5" oninput="onW('sed',this.value)">
+        </div>
+        <div class="sl-row">
+          <div class="sl-label"><span style="color:var(--orange)">● SW visibility</span><span class="sl-val"
+              id="v-w-sw">15%</span></div>
+          <input type="range" id="sl-w-sw" min="0" max="100" value="15" step="5" oninput="onW('sw',this.value)">
+        </div>
+        <div class="sl-row">
+          <div class="sl-label"><span style="color:var(--cyan)">● Port reach</span><span class="sl-val"
+              id="v-w-port">8%</span></div>
+          <input type="range" id="sl-w-port" min="0" max="100" value="8" step="1" oninput="onW('port',this.value)">
+        </div>
+        <div class="sl-row">
+          <div class="sl-label"><span style="color:var(--blue)">● JAMSTEC proximity</span><span class="sl-val"
+              id="v-w-jamstec">7%</span></div>
+          <input type="range" id="sl-w-jamstec" min="0" max="100" value="7" step="1"
+            oninput="onW('jamstec',this.value)">
+        </div>
+        <div class="sl-row">
+          <div class="sl-label"><span style="color:var(--pink)">● Coastal distance</span><span class="sl-val"
+              id="v-w-coast">5%</span></div>
+          <input type="range" id="sl-w-coast" min="0" max="100" value="5" step="5" oninput="onW('coast',this.value)">
+        </div>
+        <div class="wtotal">
+          <span>Total</span>
+          <span id="w-total" style="font-family:var(--mono);color:var(--gold);font-weight:600">85%</span>
+        </div>
+        <button class="btn btn-g" style="width:100%;justify-content:center;margin-top:7px" onclick="resetW()">↩ Reset
+          weights</button>
+
+        <!-- ── PORT SCORING MODE ── -->
+        <div class="section-lbl">Port scoring mode</div>
+        <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px">
+          <label class="ck"
+            style="padding:5px 8px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:var(--rs)">
+            <input type="radio" name="portmode" value="best" checked onchange="onPortMode(this.value)">
+            <span><strong>Best match</strong> — closest active port wins</span>
+          </label>
+          <label class="ck"
+            style="padding:5px 8px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:var(--rs)">
+            <input type="radio" name="portmode" value="avg" onchange="onPortMode(this.value)">
+            <span><strong>Average</strong> — mean score of all active ports</span>
+          </label>
+          <label class="ck"
+            style="padding:5px 8px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:var(--rs)">
+            <input type="radio" name="portmode" value="all" onchange="onPortMode(this.value)">
+            <span><strong>All reachable</strong> — must be in range of every active port</span>
+          </label>
+        </div>
+
+        <!-- ── ISOCHRONE / PORT REACH ── -->
+        <div class="section-lbl">Reach radius (ports)</div>
+        <div class="info-box" style="font-size:11px;margin-bottom:8px">
+          Sets both the <strong>isochrone rings</strong> on the map and the <strong>scoring cutoff</strong> for port
+          reach. Beyond this distance → score = 0.
+        </div>
+        <div class="sl-row">
+          <div class="sl-label">
+            <span>Travel time</span>
+            <span class="sl-val" id="v-hours">3 h</span>
+          </div>
+          <input type="range" id="sl-hours" min="1" max="48" value="3" step="1" oninput="onHours(this.value)">
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;
+                  padding:6px 10px;background:rgba(255,255,255,.03);border:1px solid var(--border);
+                  border-radius:var(--rs);font-size:12px;margin-top:2px">
+          <span style="color:var(--muted)">At <span id="v-speed-disp">20</span> km/h =</span>
+          <span id="v-reach-km" style="color:var(--gold);font-weight:700;font-family:var(--mono)">60 km</span>
+        </div>
+        <div class="sl-row" style="margin-top:8px">
+          <div class="sl-label"><span>Boat speed</span><span class="sl-val" id="v-speed">20 km/h</span></div>
+          <input type="range" id="sl-speed" min="5" max="50" value="20" step="1" oninput="onSpeed(this.value)">
+        </div>
+
+        <!-- ── JAMSTEC RADIUS ── -->
+        <div class="section-lbl">JAMSTEC influence radius</div>
+        <div class="sl-row">
+          <div class="sl-label"><span>Max distance</span><span class="sl-val" id="v-jrad">300 km</span></div>
+          <input type="range" id="sl-jrad" min="50" max="800" value="300" step="25"
+            oninput="onCfg('jamstecRadius',this.value,'v-jrad',' km')">
+        </div>
+
+        <!-- ── DEPARTURE PORTS ── -->
+        <div class="section-lbl">🚢 Departure ports</div>
+        <div id="port-list"></div>
+        <div
+          style="margin-top:6px;padding:10px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:var(--rs)">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:7px;font-weight:600">+ Add custom port</div>
+          <input id="new-port-name" class="search" placeholder="Name" style="margin-bottom:5px">
+          <div style="display:flex;gap:5px;margin-bottom:5px">
+            <input id="new-port-lat" class="search" placeholder="Lat (e.g. 35.32)" style="flex:1">
+            <input id="new-port-lon" class="search" placeholder="Lon (e.g. 139.6)" style="flex:1">
+          </div>
+          <button class="btn btn-p btn-sm" style="width:100%;justify-content:center" onclick="addCustomPort()">＋ Add to
+            list</button>
+        </div>
+
+        <!-- ── JAMSTEC BASES ── -->
+        <div class="section-lbl">🔬 JAMSTEC bases</div>
+        <div id="jamstec-list"></div>
+        <div
+          style="margin-top:6px;padding:10px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:var(--rs)">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:7px;font-weight:600">+ Add custom base</div>
+          <input id="new-jam-name" class="search" placeholder="Name" style="margin-bottom:5px">
+          <div style="display:flex;gap:5px;margin-bottom:5px">
+            <input id="new-jam-lat" class="search" placeholder="Lat" style="flex:1">
+            <input id="new-jam-lon" class="search" placeholder="Lon" style="flex:1">
+          </div>
+          <button class="btn btn-p btn-sm" style="width:100%;justify-content:center" onclick="addCustomJamstec()">＋ Add
+            to list</button>
+        </div>
+
+        <!-- ── DISPLAY ── -->
+        <div class="section-lbl">Display</div>
+        <div class="sl-row">
+          <div class="sl-label"><span>Max markers</span><span class="sl-val" id="v-maxd">150</span></div>
+          <input type="range" id="sl-maxd" min="10" max="500" value="150" step="10"
+            oninput="onCfg('maxDisplay',this.value,'v-maxd','')">
+        </div>
+        <div class="sl-row">
+          <div class="sl-label"><span>Marker size</span><span class="sl-val" id="v-msize">1.0×</span></div>
+          <input type="range" id="sl-msize" min="0.3" max="3" value="1" step="0.1"
+            oninput="onCfgF('sizeScale',this.value,'v-msize','×')">
+        </div>
+        <div class="sl-row">
+          <div class="sl-label"><span>⭐ Badge up to rank</span><span class="sl-val" id="v-topn">20</span></div>
+          <input type="range" id="sl-topn" min="0" max="100" value="20" step="1"
+            oninput="onCfg('topN',this.value,'v-topn','')">
+        </div>
+      </div>
+    </div>
+
+    <!-- Details panel -->
+    <div class="panel open" id="p-details">
+      <div class="ph">
+        <div class="ph-title">📊 Point Details</div>
+        <button class="x-btn" onclick="toggleLeft('p-details','tb-details')">✕</button>
+      </div>
+      <div class="pb" id="p-details-body">
+        <div style="text-align:center;padding:28px 0;color:var(--muted);font-size:13px;line-height:1.9">
+          <div style="font-size:30px;margin-bottom:8px">👆</div>
+          Click on any candidate<br>to see its score breakdown
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /sidebar-left -->
+
+  <!-- ══════ RIGHT SIDEBAR ══════ -->
+  <div id="sidebar-right">
+    <div class="panel open" id="p-ranking">
+      <div class="ph">
+        <div class="ph-title">
+          📋 Ranking
+          <span id="rank-count"
+            style="font-size:11px;color:var(--green);font-family:var(--mono);font-weight:600">–</span>
+        </div>
+        <button class="x-btn" onclick="toggleRight()">✕</button>
+      </div>
+      <div style="padding:9px 12px;border-bottom:1px solid var(--border);flex-shrink:0">
+        <input class="search" id="rank-search" type="text" placeholder="🔍 Filter by port, coordinates..."
+          oninput="renderRanking()">
+      </div>
+      <div id="ranking-list" style="flex:1;overflow-y:auto;min-height:0"></div>
+    </div>
+  </div>
+
+  <!-- ══════ LAYERS DROPDOWN ══════ -->
+  <div id="p-layers">
+    <div
+      style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.6px;margin-bottom:9px">
+      Map Layers</div>
+    <label class="ck"><input type="checkbox" id="lyr-ports" checked onchange="toggleLayer('ports',this.checked)">Ports /
+      Origins</label>
+    <label class="ck"><input type="checkbox" id="lyr-iso3" checked onchange="toggleLayer('iso-reach',this.checked)">⏱️
+      Reach ring (scoring cutoff)</label>
+    <label class="ck"><input type="checkbox" id="lyr-iso6" onchange="toggleLayer('iso6',this.checked)">⏱️ Isochrone
+      6h</label>
+    <label class="ck"><input type="checkbox" id="lyr-iso12" onchange="toggleLayer('iso12',this.checked)">⏱️ Isochrone
+      12h</label>
+    <label class="ck"><input type="checkbox" id="lyr-military" checked
+        onchange="toggleLayer('military',this.checked)">🔴 Military zones</label>
+    <label class="ck"><input type="checkbox" id="lyr-jamstec" checked onchange="toggleLayer('jamstec',this.checked)">🔬
+      JAMSTEC bases</label>
+    <div class="sep"></div>
+    <div
+      style="font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">
+      Base Map</div>
+    <div id="bm-btns" style="display:flex;flex-direction:column;gap:3px"></div>
+  </div>
+
+  <!-- ══════ CONTROL FLOAT ══════ -->
+  <div id="p-ctrl">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px">
+      <span
+        style="font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Candidates</span>
+      <span id="ctrl-filtered" style="font-size:11px;color:var(--muted);font-family:var(--mono)">–</span>
+    </div>
+    <div class="ctrl-n" id="ctrl-count">–</div>
+    <div class="ctrl-sub">shown on map</div>
+    <div class="legend">
+      <div class="legend-i">
+        <div class="dot" style="background:#00C853"></div>≥80
+      </div>
+      <div class="legend-i">
+        <div class="dot" style="background:#64DD17"></div>≥65
+      </div>
+      <div class="legend-i">
+        <div class="dot" style="background:#FFD600"></div>≥50
+      </div>
+      <div class="legend-i">
+        <div class="dot" style="background:#FF6D00"></div>≥35
+      </div>
+      <div class="legend-i">
+        <div class="dot" style="background:#ef4444"></div>&lt;35
+      </div>
+    </div>
+  </div>
+
+  <!-- DATA -->
+  <script>/*INJECT_DATA*/</script>
+
+  <!-- APP -->
+  <script>
+    (function () {
+      'use strict';
+
+      var ALL = OP_DATA.points;
+      var META = OP_DATA.meta;
+      // boat speed now in CFG.boatSpeed (default 20 km/h)
+
+      var MILITARY_ZONES = [
+        { name: 'Yokosuka Naval Base', lat: 35.28, lon: 139.67, r: 12, type: 'US Navy 7th Fleet' },
+        { name: 'Sagami-Nada Exercise Zone', lat: 35.00, lon: 139.80, r: 25, type: 'JMSDF Restricted' },
+        { name: 'Camp Fuji (USMC)', lat: 35.37, lon: 138.74, r: 8, type: 'Military zone' },
+        { name: 'JMSDF Yokosuka', lat: 35.32, lon: 139.66, r: 6, type: 'Japan Maritime SDF' },
+        { name: 'Izu-Ogasawara Exercise Zone', lat: 30.50, lon: 141.50, r: 80, type: 'Maritime exercise area' },
+        { name: 'JMSDF Kure', lat: 34.24, lon: 132.56, r: 10, type: 'Japan Maritime SDF' },
+        { name: 'JMSDF Sasebo', lat: 33.16, lon: 129.73, r: 12, type: 'US/JMSDF joint base' },
+      ];
+
+      var JAMSTEC_BASES = [
+        { name: 'Yokosuka Headquarters', lat: 35.3202, lon: 139.6493 },
+        { name: 'Yokohama Inst. for Earth Sciences (YES)', lat: 35.3325, lon: 139.6490 },
+        { name: 'Mutsu Institute (MIO)', lat: 41.3735, lon: 141.2244 },
+        { name: 'Kochi Core Center', lat: 33.6268, lon: 133.6770 },
+        { name: 'Tokyo Office', lat: 35.6715, lon: 139.7544 },
+      ];
+
+      var PORTS = META.ports || [];
+
+      /* ─────────────────────────────────────────────────────
+         TWO SEPARATE SOURCE LISTS
+         DEPARTURE_PORTS → s_port  (reachability, tied to isochrone hours)
+         JAMSTEC_BASES   → s_jamstec (scientific proximity, own radius)
+      
+         Each entry: { name, lat, lon, active, custom }
+         Distances:
+           DEPARTURE_PORTS → from Python's p.ports dict (precomputed, accurate)
+           JAMSTEC_BASES   → haversine in JS
+      ───────────────────────────────────────────────────── */
+      var PORT_SOURCES = [];   // departure ports
+      var JAMSTEC_SOURCES = [];   // JAMSTEC bases
+
+      function buildSources() {
+        PORT_SOURCES = PORTS.map(function (p) {
+          return { name: p.name, lat: p.lat, lon: p.lon, active: true, custom: false };
+        });
+        JAMSTEC_SOURCES = JAMSTEC_BASES.map(function (b) {
+          return { name: b.name, lat: b.lat, lon: b.lon, active: true, custom: false };
+        });
+      }
+
+      function haversineKm(lat1, lon1, lat2, lon2) {
+        var R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+        var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+          Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      /* ── Render source rows ── */
+      function srcRow(src, listId, i) {
+        var isPort = listId === 'port-list';
+        var color = isPort ? 'var(--cyan)' : 'var(--blue)';
+        var icon = isPort ? '🚢' : '🔬';
+        return '<div id="srcrow-' + listId + '-' + i + '" style="display:flex;align-items:center;gap:7px;' +
+          'padding:7px 9px;margin:3px 0;background:rgba(255,255,255,.03);' +
+          'border:1px solid ' + (src.active ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.04)') + ';' +
+          'border-radius:var(--rs);opacity:' + (src.active ? '1' : '.5') + '">' +
+          '<input type="checkbox" ' + (src.active ? 'checked' : '') +
+          ' onchange="toggleSrc(\'' + listId + '\',' + i + ',this.checked)"' +
+          ' style="accent-color:' + (isPort ? '#22d3ee' : '#60a5fa') + ';width:13px;height:13px;cursor:pointer;flex-shrink:0">' +
+          '<span style="flex:1;font-size:12px;font-weight:500;color:' + color + '">' + icon + ' ' + src.name + '</span>' +
+          (src.custom
+            ? '<button onclick="removeSrc(\'' + listId + '\',' + i + ')" style="background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);' +
+            'border-radius:5px;color:var(--red);font-size:11px;padding:2px 7px;cursor:pointer;flex-shrink:0">✕</button>'
+            : '') +
+          '</div>';
+      }
+
+      function renderPortList() {
+        document.getElementById('port-list').innerHTML =
+          PORT_SOURCES.map(function (s, i) { return srcRow(s, 'port-list', i) }).join('');
+      }
+      function renderJamstecList() {
+        document.getElementById('jamstec-list').innerHTML =
+          JAMSTEC_SOURCES.map(function (s, i) { return srcRow(s, 'jamstec-list', i) }).join('');
+      }
+
+      window.toggleSrc = function (listId, i, on) {
+        var list = listId === 'port-list' ? PORT_SOURCES : JAMSTEC_SOURCES;
+        list[i].active = on;
+        // re-render just that row so no scroll jump
+        var row = document.getElementById('srcrow-' + listId + '-' + i);
+        if (row) row.outerHTML = srcRow(list[i], listId, i);
+        rebuildIsochrones();
+        refresh();
+      };
+
+      window.removeSrc = function (listId, i) {
+        var list = listId === 'port-list' ? PORT_SOURCES : JAMSTEC_SOURCES;
+        list.splice(i, 1);
+        if (listId === 'port-list') renderPortList(); else renderJamstecList();
+        rebuildIsochrones();
+        refresh();
+      };
+
+      window.addCustomPort = function () {
+        var name = document.getElementById('new-port-name').value.trim();
+        var lat = parseFloat(document.getElementById('new-port-lat').value);
+        var lon = parseFloat(document.getElementById('new-port-lon').value);
+        if (!name || isNaN(lat) || isNaN(lon)) { alert('Please enter a valid name, latitude and longitude.'); return; }
+        PORT_SOURCES.push({ name: name, lat: lat, lon: lon, active: true, custom: true });
+        document.getElementById('new-port-name').value = '';
+        document.getElementById('new-port-lat').value = '';
+        document.getElementById('new-port-lon').value = '';
+        renderPortList();
+        rebuildIsochrones();
+        refresh();
+      };
+
+      window.addCustomJamstec = function () {
+        var name = document.getElementById('new-jam-name').value.trim();
+        var lat = parseFloat(document.getElementById('new-jam-lat').value);
+        var lon = parseFloat(document.getElementById('new-jam-lon').value);
+        if (!name || isNaN(lat) || isNaN(lon)) { alert('Please enter a valid name, latitude and longitude.'); return; }
+        JAMSTEC_SOURCES.push({ name: name, lat: lat, lon: lon, active: true, custom: true });
+        document.getElementById('new-jam-name').value = '';
+        document.getElementById('new-jam-lat').value = '';
+        document.getElementById('new-jam-lon').value = '';
+        renderJamstecList();
+        refresh();
+      };
+
+      /* ── Hours / speed → reach radius ── */
+      window.onHours = function (v) {
+        CFG.portHours = parseInt(v, 10);
+        document.getElementById('v-hours').textContent = v + ' h';
+        updateReachDisplay();
+        rebuildIsochrones();
+        refresh();
+      };
+      window.onSpeed = function (v) {
+        CFG.boatSpeed = parseInt(v, 10);
+        document.getElementById('v-speed').textContent = v + ' km/h';
+        document.getElementById('v-speed-disp').textContent = v;
+        updateReachDisplay();
+        rebuildIsochrones();
+        refresh();
+      };
+      function updateReachDisplay() {
+        var km = CFG.portHours * CFG.boatSpeed;
+        document.getElementById('v-reach-km').textContent = km + ' km';
+      }
+
+      window.onPortMode = function (v) { CFG.portMode = v; refresh(); };
+
+      /* ── State ── */
+      var MAP = null, DYN = [], HEAT = null, SCORED = [], LAYERS = {}, BASEMAPS = {};
+      var LEFT_PANELS = { scoring: false, details: true };   // details open by default
+      var RIGHT_OPEN = true;                            // ranking open by default
+      var LAYERS_OPEN = false;
+
+      var CFG = {
+        minScore: 0, tol: 60, maxSlope: 12,
+        swOnly: true, maxDisplay: 150, sizeScale: 1.0, topN: 20,
+        optCoast: 80, maxCoast: 300, minCoast: 30,
+        portMode: 'best',   // 'best' | 'avg' | 'all'
+        portHours: 3,       // travel hours → reach = portHours * boatSpeed
+        boatSpeed: 20,      // km/h
+        jamstecRadius: 300, // km, linear decay
+        w: { depth: 30, slope: 20, sed: 20, sw: 15, port: 8, jamstec: 7, coast: 5 },
+      };
+
+      /* ── Layout ── */
+      function applyLayout() {
+        var anyLeft = LEFT_PANELS.scoring || LEFT_PANELS.details;
+        document.body.classList.toggle('left-open', anyLeft);
+        document.body.classList.toggle('right-open', RIGHT_OPEN);
+      }
+
+      window.toggleLeft = function (panelId, btnId) {
+        var key = panelId === 'p-scoring' ? 'scoring' : 'details';
+        LEFT_PANELS[key] = !LEFT_PANELS[key];
+        document.getElementById(panelId).classList.toggle('open', LEFT_PANELS[key]);
+        document.getElementById(btnId).classList.toggle('on', LEFT_PANELS[key]);
+        applyLayout();
+      };
+
+      window.toggleRight = function () {
+        RIGHT_OPEN = !RIGHT_OPEN;
+        document.getElementById('sidebar-right').querySelector('.panel').classList.toggle('open', RIGHT_OPEN);
+        document.getElementById('tb-ranking').classList.toggle('on', RIGHT_OPEN);
+        applyLayout();
+        if (RIGHT_OPEN) renderRanking();
+      };
+
+      window.openLayers = function () {
+        LAYERS_OPEN = !LAYERS_OPEN;
+        document.getElementById('p-layers').style.display = LAYERS_OPEN ? 'block' : 'none';
+        document.getElementById('tb-layers').classList.toggle('on', LAYERS_OPEN);
+      };
+      document.addEventListener('click', function (e) {
+        if (LAYERS_OPEN && !e.target.closest('#p-layers') && !e.target.closest('#tb-layers')) {
+          LAYERS_OPEN = false;
+          document.getElementById('p-layers').style.display = 'none';
+          document.getElementById('tb-layers').classList.remove('on');
+        }
+      });
+
+      /* ── Score color ── */
+      function col(s) {
+        return s >= 80 ? '#00C853' : s >= 65 ? '#64DD17' : s >= 50 ? '#FFD600' : s >= 35 ? '#FF6D00' : '#ef4444';
+      }
+
+      /* ── Compute scores ── */
+      function score(p) {
+        var w = CFG.w;
+        var wt = Object.keys(w).reduce(function (s, k) { return s + w[k] }, 0) || 1;
+
+        // ① Depth
+        var dd = Math.abs(p.depth - META.target_depth);
+        var sd = dd <= CFG.tol ? 1 - dd / CFG.tol : 0;
+
+        // ② Slope
+        var ss = p.slope <= CFG.maxSlope ? Math.max(0, 1 - p.slope / CFG.maxSlope) : 0;
+
+        // ③ Sediment
+        var se = Math.max(0, 1 - p.roughness);
+
+        // ④ SW clear
+        var sw = p.sw_clear ? 1 : 0;
+
+        // ⑤ Port reach — uses portHours × boatSpeed as hard radius
+        var portRadius = CFG.portHours * CFG.boatSpeed;
+        var activePorts = PORT_SOURCES.filter(function (s) { return s.active });
+        var sp = 0, bestPortName = 'none', bestPortDist = Infinity;
+
+        if (activePorts.length > 0) {
+          var portScores = activePorts.map(function (src) {
+            var dist = (p.ports && p.ports[src.name] !== undefined)
+              ? p.ports[src.name]
+              : haversineKm(p.lat, p.lon, src.lat, src.lon);
+            return { name: src.name, dist: dist, sc: Math.max(0, 1 - dist / portRadius) };
+          });
+
+          if (CFG.portMode === 'best') {
+            var best = portScores.reduce(function (a, b) { return b.sc > a.sc ? b : a });
+            sp = best.sc; bestPortName = best.name; bestPortDist = best.dist;
+          } else if (CFG.portMode === 'avg') {
+            var sum = portScores.reduce(function (a, b) { return a + b.sc }, 0);
+            sp = sum / portScores.length;
+            var bd = portScores.reduce(function (a, b) { return b.sc > a.sc ? b : a });
+            bestPortName = bd.name; bestPortDist = bd.dist;
+          } else { // 'all' — must be in range of EVERY active port
+            sp = portScores.reduce(function (a, b) { return Math.min(a, b.sc) }, 1);
+            var bd2 = portScores.reduce(function (a, b) { return b.dist > a.dist ? b : a });
+            bestPortName = bd2.name + ' (farthest)'; bestPortDist = bd2.dist;
+          }
+        }
+
+        // ⑥ JAMSTEC proximity — own independent radius
+        var activeJam = JAMSTEC_SOURCES.filter(function (s) { return s.active });
+        var sj = 0, bestJamName = 'none', bestJamDist = Infinity;
+        if (activeJam.length > 0) {
+          activeJam.forEach(function (src) {
+            var dist = haversineKm(p.lat, p.lon, src.lat, src.lon);
+            var sc2 = Math.max(0, 1 - dist / CFG.jamstecRadius);
+            if (sc2 > sj) { sj = sc2; bestJamName = src.name; bestJamDist = dist; }
+          });
+        }
+
+        // ⑦ Coastal distance
+        var sig = (CFG.maxCoast - CFG.minCoast) / 5;
+        var sc3 = (p.dist_coast >= CFG.minCoast && p.dist_coast <= CFG.maxCoast)
+          ? Math.exp(-0.5 * Math.pow((p.dist_coast - CFG.optCoast) / sig, 2)) : 0;
+
+        var v = ((w.depth * sd + w.slope * ss + w.sed * se + w.sw * sw +
+          w.port * sp + w.jamstec * sj + w.coast * sc3) / wt) * 100;
+        if (sd === 0) v = 0;
+        if (CFG.swOnly && !p.sw_clear) v = 0;
+
+        return {
+          score: v,
+          s_depth: sd * 100, s_slope: ss * 100, s_sed: se * 100, s_sw: sw * 100,
+          s_port: sp * 100, s_jamstec: sj * 100, s_coast: sc3 * 100,
+          bestPort: bestPortName, bestPortDist: Math.round(bestPortDist),
+          bestJam: bestJamName, bestJamDist: Math.round(bestJamDist),
+        };
+      }
+
+      function computeScores() {
+        SCORED = ALL.map(function (p) { return Object.assign({}, p, score(p), { rank: 0 }) });
+        SCORED.sort(function (a, b) { return b.score - a.score });
+        SCORED.forEach(function (p, i) { p.rank = i + 1 });
+        window.__scored = SCORED;
+      }
+
+      /* ── Draw markers ── */
+      function clearMarkers() { DYN.forEach(function (m) { MAP.removeLayer(m) }); DYN = []; }
+
+      function drawMarkers() {
+        clearMarkers();
+        var vis = SCORED.filter(function (p) { return p.score >= CFG.minScore });
+        var show = vis.slice(0, CFG.maxDisplay);
+        var sc = CFG.sizeScale;
+        show.forEach(function (p) {
+          var c = col(p.score), top = p.rank <= CFG.topN, mk;
+          if (top) {
+            var sz = Math.round(28 * sc), fs = Math.round(11 * sc);
+            mk = L.marker([p.lat, p.lon], {
+              icon: L.divIcon({
+                html: '<div style="width:' + sz + 'px;height:' + sz + 'px;background:' + c + ';border:2.5px solid rgba(255,255,255,.9);' +
+                  'border-radius:50%;display:flex;align-items:center;justify-content:center;' +
+                  'font-size:' + fs + 'px;font-weight:700;color:#fff;font-family:Inter,sans-serif;' +
+                  'box-shadow:0 3px 12px rgba(0,0,0,.7)">' + p.rank + '</div>',
+                iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2], className: ''
+              })
+            });
+          } else {
+            mk = L.circleMarker([p.lat, p.lon], {
+              radius: Math.max(4, (p.score / 22) * sc),
+              fillColor: c, color: 'rgba(255,255,255,.3)', weight: 1, fillOpacity: .88
+            });
+          }
+          mk.bindTooltip(
+            '<strong style="color:' + c + '">' + p.score.toFixed(1) + '/100</strong>' + (top ? ' ⭐#' + p.rank : '') +
+            '<br>' + p.depth.toFixed(0) + ' m · slope ' + p.slope.toFixed(1) + '°' +
+            '<br>' + (p.sw_clear ? '✅' : '❌') + ' SW · coast ' + p.dist_coast.toFixed(0) + ' km' +
+            '<br><span style="color:var(--muted)">' + p.lat.toFixed(4) + '°N  ' + p.lon.toFixed(4) + '°E</span>',
+            { sticky: false, offset: [10, 0] }
+          );
+          mk.on('click', function () { showDetails(p) });
+          mk.addTo(MAP); DYN.push(mk);
+        });
+        document.getElementById('ctrl-count').textContent = show.length;
+        document.getElementById('ctrl-filtered').textContent = vis.length + ' filtered';
+        document.getElementById('tb-stats').innerHTML =
+          'Score≥' + CFG.minScore + ' <b>' + vis.length + '</b> pts · shown <b>' + show.length + '</b> · total <b>' + ALL.length + '</b>';
+      }
+
+      /* ── Heatmap — always rebuilt after scoring ── */
+      function buildHeatmap() {
+        if (HEAT) { MAP.removeLayer(HEAT); HEAT = null; }
+        if (typeof L.heatLayer !== 'function') {
+          console.warn('leaflet.heat not loaded'); return;
+        }
+        var pts = SCORED.filter(function (p) { return p.score > 0 })
+          .map(function (p) { return [p.lat, p.lon, p.score / 100] });
+        if (!pts.length) return;
+        HEAT = L.heatLayer(pts, {
+          minOpacity: .3, radius: 22, blur: 28, maxZoom: 14,
+          gradient: { 0: '#00008B', 0.2: '#0000FF', 0.4: '#008000', 0.6: '#FFFF00', 0.8: '#FF8C00', 1: '#FF0000' }
+        }).addTo(MAP);
+      }
+
+      /* ── Details ── */
+      function showDetails(p) {
+        var c = col(p.score);
+        var ge = 'https://earth.google.com/web/@' + p.lat + ',' + p.lon + ',0a,50000d';
+        var gm = 'https://maps.google.com/?q=' + p.lat + ',' + p.lon;
+        var bars = [
+          { l: '① Depth match', v: p.s_depth, c: '#60a5fa', d: p.depth.toFixed(0) + ' m vs ' + META.target_depth + ' m target' },
+          { l: '② Slope stability', v: p.s_slope, c: '#22c55e', d: p.slope.toFixed(1) + '° (max ' + CFG.maxSlope + '°)' },
+          { l: '③ Clay sediment', v: p.s_sed, c: '#a78bfa', d: 'Roughness ' + (p.roughness * 100).toFixed(0) + '%' },
+          { l: '④ SW visibility', v: p.s_sw, c: '#fb923c', d: p.sw_clear ? '✅ SW horizon clear' : '❌ Land detected SW' },
+          { l: '⑤ Port reach', v: p.s_port, c: '#22d3ee', d: '🚢 ' + p.bestPort + ' (' + p.bestPortDist + ' km) — mode: ' + CFG.portMode + ', radius: ' + (CFG.portHours * CFG.boatSpeed) + ' km' },
+          { l: '⑥ JAMSTEC proximity', v: p.s_jamstec, c: '#60a5fa', d: '🔬 ' + p.bestJam + ' (' + p.bestJamDist + ' km) — radius: ' + CFG.jamstecRadius + ' km' },
+          { l: '⑦ Coastal dist.', v: p.s_coast, c: '#f472b6', d: p.dist_coast.toFixed(0) + ' km (opt. ' + CFG.optCoast + ' km)' },
+        ];
+        document.getElementById('p-details-body').innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:13px">' +
+          '<div>' +
+          '<div style="font-size:26px;font-weight:800;color:' + c + ';font-family:var(--mono);line-height:1">' +
+          p.score.toFixed(1) + '<span style="font-size:13px;color:var(--muted)">/100</span></div>' +
+          '<div style="font-size:12px;margin-top:4px">' + (p.rank <= CFG.topN ?
+            '<span style="color:var(--gold)">⭐ Rank #' + p.rank + '</span>' :
+            '<span style="color:var(--muted)">Rank #' + p.rank + '</span>') + '</div>' +
+          '</div>' +
+          '<div style="text-align:right;font-size:11px;font-family:var(--mono);color:var(--muted)">' +
+          p.lat.toFixed(4) + '°N<br>' + p.lon.toFixed(4) + '°E</div>' +
+          '</div>' +
+          '<div class="igrid">' +
+          '<div class="icell"><div class="icell-l">Depth</div><div class="icell-v" style="color:var(--blue)">' + p.depth.toFixed(0) + ' m</div></div>' +
+          '<div class="icell"><div class="icell-l">Slope</div><div class="icell-v" style="color:var(--green)">' + p.slope.toFixed(1) + '°</div></div>' +
+          '<div class="icell"><div class="icell-l">Coast dist.</div><div class="icell-v">' + p.dist_coast.toFixed(0) + ' km</div></div>' +
+          '<div class="icell"><div class="icell-l">SW clear</div><div class="icell-v">' + (p.sw_clear ? '<span style="color:var(--green)">✅</span>' : '<span style="color:var(--red)">❌</span>') + '</div></div>' +
+          '</div>' +
+          '<div class="sep"></div>' +
+          bars.map(function (b) {
+            return '<div class="bar-w">' +
+              '<div class="bar-h"><span>' + b.l + '</span><span class="bar-v" style="color:' + b.c + '">' + b.v.toFixed(0) + '</span></div>' +
+              '<div class="bar-bg"><div class="bar-f" style="width:' + Math.min(b.v, 100) + '%;background:' + b.c + '"></div></div>' +
+              '<div class="bar-d">' + b.d + '</div></div>';
+          }).join('') +
+          '<div class="sep"></div>' +
+          '<div style="display:flex;gap:7px;flex-wrap:wrap">' +
+          '<a class="btn btn-p" href="' + ge + '" target="_blank" rel="noopener">🌍 Google Earth</a>' +
+          '<a class="btn btn-g" href="' + gm + '" target="_blank" rel="noopener">🗺️ Maps</a>' +
+          '<button class="btn btn-g" onclick="window.__fly(' + p.lat + ',' + p.lon + ')">📍 Center</button>' +
+          '</div>';
+
+        // Open details panel if closed
+        if (!LEFT_PANELS.details) {
+          LEFT_PANELS.details = true;
+          document.getElementById('p-details').classList.add('open');
+          document.getElementById('tb-details').classList.add('on');
+          applyLayout();
+        }
+      }
+
+      /* ── Ranking ── */
+      function renderRanking() {
+        var q = (document.getElementById('rank-search').value || '').toLowerCase();
+        var list = SCORED.filter(function (p) {
+          if (p.score < CFG.minScore) return false;
+          if (q) {
+            var h = [p.bestPort, p.lat.toFixed(3), p.lon.toFixed(3)].join(' ').toLowerCase();
+            if (!h.includes(q)) return false;
+          }
+          return true;
+        }).slice(0, 250);
+        document.getElementById('rank-count').textContent = list.length + ' pts';
+        document.getElementById('ranking-list').innerHTML = list.map(function (p) {
+          var c = col(p.score);
+          var ge = 'https://earth.google.com/web/@' + p.lat + ',' + p.lon + ',0a,50000d';
+          var gm = 'https://maps.google.com/?q=' + p.lat + ',' + p.lon;
+          return '<div class="rank-item" onclick="window.__fly(' + p.lat + ',' + p.lon + ')" title="Click to center map">' +
+            '<div class="rank-badge" style="background:' + c + '">' + p.rank + '</div>' +
+            '<div class="rank-info">' +
+            '<div class="rank-score" style="color:' + c + '">' + p.score.toFixed(1) +
+            '<span style="color:var(--muted);font-size:11px;font-weight:400">/100</span>' +
+            ' <span style="color:var(--muted);font-size:11px;font-weight:400">' + p.depth.toFixed(0) + 'm ' + p.slope.toFixed(1) + '°</span></div>' +
+            '<div class="rank-gps">' + p.lat.toFixed(4) + '°N  ' + p.lon.toFixed(4) + '°E</div>' +
+            '<div class="rank-meta">🚢 ' + p.bestPort + ' (' + p.bestPortDist + 'km) ' + (p.sw_clear ? '✅' : '❌') + 'SW</div>' +
+            '</div>' +
+            '<div class="rank-acts">' +
+            '<button class="ra" title="Score details" onclick="event.stopPropagation();showDetails(window.__scored[' + (p.rank - 1) + '])">📊</button>' +
+            '<a class="ra" href="' + ge + '" target="_blank" rel="noopener" title="Google Earth" onclick="event.stopPropagation()">🌍</a>' +
+            '<a class="ra" href="' + gm + '" target="_blank" rel="noopener" title="Google Maps" onclick="event.stopPropagation()">🗺️</a>' +
+            '</div>' +
+            '</div>';
+        }).join('') || '<div style="padding:28px;text-align:center;color:var(--muted)">No results</div>';
+      }
+
+      /* ── Static layers ── */
+      function buildLayers() {
+        // Ports markers — use PORT_SOURCES so custom entries are included
+        var pg = L.layerGroup();
+        PORT_SOURCES.forEach(function (p) {
+          var ico = L.divIcon({ html: '<div style="width:13px;height:13px;background:var(--gold);border:2px solid #fff;border-radius:50%;box-shadow:0 2px 7px rgba(0,0,0,.5)"></div>', iconSize: [13, 13], iconAnchor: [6, 6], className: '' });
+          L.marker([p.lat, p.lon], { icon: ico }).bindTooltip('🚢 ' + p.name).addTo(pg);
+        });
+        LAYERS.ports = pg; pg.addTo(MAP);
+
+        // Military zones
+        var mg = L.layerGroup();
+        MILITARY_ZONES.forEach(function (z) {
+          L.circle([z.lat, z.lon], { radius: z.r * 1000, color: '#ef4444', weight: 2, fillColor: '#ef4444', fillOpacity: .09, dashArray: '5,6' })
+            .bindTooltip('<strong style="color:#ef4444">🔴 Military / Restricted Zone</strong><br><strong>' + z.name + '</strong><br>' + z.type + '<br>Radius ~' + z.r + ' km', { sticky: false }).addTo(mg);
+          L.marker([z.lat, z.lon], { icon: L.divIcon({ html: '<div style="color:#ef4444;font-size:10px;font-weight:600;font-family:Inter,sans-serif;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.9);pointer-events:none">🔴 ' + z.name + '</div>', className: '', iconAnchor: [0, 5] }), interactive: false }).addTo(mg);
+        });
+        LAYERS.military = mg; mg.addTo(MAP);
+
+        // JAMSTEC markers
+        var jg = L.layerGroup();
+        JAMSTEC_BASES.forEach(function (b) {
+          var ico = L.divIcon({ html: '<div style="width:11px;height:11px;background:#60a5fa;border:2px solid #fff;border-radius:2px;box-shadow:0 2px 6px rgba(0,0,0,.5)"></div>', iconSize: [11, 11], iconAnchor: [5, 5], className: '' });
+          L.marker([b.lat, b.lon], { icon: ico }).bindTooltip('🔬 ' + b.name).addTo(jg);
+        });
+        LAYERS.jamstec = jg; jg.addTo(MAP);
+
+        // Isochrones — built separately so they can be rebuilt on source toggle
+        rebuildIsochrones();
+      }
+
+      /* Rebuild iso rings from currently ACTIVE sources only */
+      function rebuildIsochrones() {
+        ['iso-reach', 'iso6', 'iso12'].forEach(function (k) {
+          if (LAYERS[k]) { MAP.removeLayer(LAYERS[k]); delete LAYERS[k]; }
+        });
+        var showReach = document.getElementById('lyr-iso3') ? document.getElementById('lyr-iso3').checked : true;
+        var show6 = document.getElementById('lyr-iso6') ? document.getElementById('lyr-iso6').checked : false;
+        var show12 = document.getElementById('lyr-iso12') ? document.getElementById('lyr-iso12').checked : false;
+
+        var iReach = L.layerGroup(), i6 = L.layerGroup(), i12 = L.layerGroup();
+
+        // Only DEPARTURE PORTS drive the isochrones (JAMSTEC has its own radius slider, not a travel-time concept)
+        PORT_SOURCES.filter(function (s) { return s.active }).forEach(function (src) {
+          var reachKm = CFG.portHours * CFG.boatSpeed;
+          // The "reach" ring matches the scoring cutoff exactly
+          [[iReach, reachKm, 0.06, null],
+          [i6, 6 * CFG.boatSpeed, 0.035, '6,4'],
+          [i12, 12 * CFG.boatSpeed, 0.055, null]
+          ].forEach(function (t) {
+            var grp = t[0], km = t[1], op = t[2], dash = t[3], pts = [];
+            for (var a = 0; a <= 360; a += 3) {
+              var rad = a * Math.PI / 180;
+              pts.push([src.lat + (km / 111.32) * Math.cos(rad),
+              src.lon + (km / 111.32) * Math.sin(rad) / Math.cos(src.lat * Math.PI / 180)]);
+            }
+            L.polygon(pts, { color: '#F5C518', weight: 1.5, fill: true, fillOpacity: op, dashArray: dash })
+              .bindTooltip('⏱️ ' + km + ' km (' + CFG.portHours + 'h @ ' + CFG.boatSpeed + 'km/h) — ' + src.name.split('(')[0].trim()).addTo(grp);
+          });
+        });
+
+        LAYERS['iso-reach'] = iReach; LAYERS.iso6 = i6; LAYERS.iso12 = i12;
+        if (showReach) iReach.addTo(MAP);
+        if (show6) i6.addTo(MAP);
+        if (show12) i12.addTo(MAP);
+      }
+
+      window.toggleLayer = function (n, on) { var g = LAYERS[n]; if (!g) return; on ? g.addTo(MAP) : MAP.removeLayer(g) };
+      window.__fly = function (lat, lon) { MAP.flyTo([lat, lon], 11, { duration: 1.2 }) };
+
+      /* ── Slider callbacks ── */
+      window.onCfg = function (k, v, lid, suf) { CFG[k] = parseFloat(v); document.getElementById(lid).textContent = Math.round(v) + suf; refresh() };
+      window.onCfgF = function (k, v, lid, suf) { CFG[k] = parseFloat(v); document.getElementById(lid).textContent = parseFloat(v).toFixed(1) + suf; refresh() };
+      window.onW = function (k, v) {
+        CFG.w[k] = parseInt(v, 10); document.getElementById('v-w-' + k).textContent = v + '%';
+        var tot = Object.keys(CFG.w).reduce(function (s, x) { return s + CFG.w[x] }, 0);
+        document.getElementById('w-total').textContent = tot + '%';
+        document.getElementById('w-total').style.color = Math.abs(tot - 100) < 5 ? 'var(--gold)' : 'var(--red)';
+        document.getElementById('w-warn').classList.toggle('on', Math.abs(tot - 100) > 1);
+        refresh();
+      };
+      window.resetW = function () {
+        var d = { depth: 30, slope: 20, sed: 20, sw: 15, port: 8, jamstec: 7, coast: 5 };
+        Object.keys(d).forEach(function (k) {
+          var el = document.getElementById('sl-w-' + k); if (el) el.value = d[k];
+          CFG.w[k] = d[k];
+          var lbl = document.getElementById('v-w-' + k); if (lbl) lbl.textContent = d[k] + '%';
+        });
+        var tot = Object.keys(d).reduce(function (s, k) { return s + d[k] }, 0);
+        document.getElementById('w-total').textContent = tot + '%';
+        document.getElementById('w-total').style.color = 'var(--gold)';
+        document.getElementById('w-warn').classList.remove('on');
+        refresh();
+      };
+
+      /* ── Refresh ── */
+      function refresh() {
+        computeScores();
+        drawMarkers();
+        buildHeatmap();   // always rebuilt
+        if (RIGHT_OPEN) renderRanking();
+      }
+
+      /* ── Init map ── */
+      function initMap() {
+        MAP = L.map('map', { zoomControl: false }).setView([(META.lat_min + META.lat_max) / 2, (META.lon_min + META.lon_max) / 2], 6);
+        BASEMAPS = {
+          '🌑 Dark': L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: 'CartoDB' }),
+          '🗺️ OSM': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: 'OSM' }),
+          '🛰️ Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Esri' }),
+          '🌊 Ocean': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}', { attribution: 'Esri' }),
+        };
+        BASEMAPS['🌑 Dark'].addTo(MAP);
+        var bbd = document.getElementById('bm-btns');
+        Object.keys(BASEMAPS).forEach(function (name) {
+          var btn = document.createElement('button');
+          btn.textContent = name; btn.className = 'btn ' + (name === '🌑 Dark' ? 'btn-p' : 'btn-g');
+          btn.style.cssText = 'width:100%;justify-content:flex-start;margin:2px 0;font-size:12px';
+          btn.onclick = function () {
+            Object.keys(BASEMAPS).forEach(function (n) { MAP.removeLayer(BASEMAPS[n]) });
+            BASEMAPS[name].addTo(MAP);
+            bbd.querySelectorAll('button').forEach(function (b) { b.className = 'btn btn-g'; b.style.cssText = 'width:100%;justify-content:flex-start;margin:2px 0;font-size:12px' });
+            btn.className = 'btn btn-p'; btn.style.cssText = 'width:100%;justify-content:flex-start;margin:2px 0;font-size:12px';
+          };
+          bbd.appendChild(btn);
+        });
+        L.control.zoom({ position: 'topleft' }).addTo(MAP);
+        buildLayers();
+      }
+
+      /* ── Boot ── */
+      function setLoad(p, m, d) {
+        document.getElementById('ld-bar').style.width = p + '%';
+        document.getElementById('ld-msg').textContent = m;
+        if (d) document.getElementById('ld-detail').textContent = d;
+      }
+
+      function boot() {
+        // Apply initial layout (details + ranking open)
+        applyLayout();
+        document.getElementById('tb-details').classList.add('on');
+        document.getElementById('tb-ranking').classList.add('on');
+
+        buildSources();
+        renderPortList();
+        renderJamstecList();
+        updateReachDisplay();
+
+        setLoad(5, 'Initializing map...', ALL.length + ' points loaded');
+        setTimeout(function () {
+          initMap();
+          setLoad(40, 'Computing scores...', ALL.length + ' points');
+          setTimeout(function () {
+            computeScores();
+            setLoad(72, 'Rendering map...', SCORED.filter(function (p) { return p.score > 0 }).length + ' scored candidates');
+            setTimeout(function () {
+              drawMarkers();
+              buildHeatmap();   // always on from start
+              renderRanking();
+              setLoad(100, 'Ready!', '');
+              setTimeout(function () {
+                document.getElementById('loading').classList.add('done');
+                setTimeout(function () { document.getElementById('loading').remove() }, 600);
+              }, 300);
+            }, 50);
+          }, 50);
+        }, 100);
+      }
+
+      window.addEventListener('DOMContentLoaded', boot);
+      window.showDetails = showDetails;
+      window.renderRanking = renderRanking;
+
+    })();
+  </script>
+</body>
+
+</html>
