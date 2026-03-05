@@ -50,7 +50,7 @@ SW_VISIBILITY_KM = 50  # Rayon check visibilité SW (grille nécessaire)
 SW_BEARINGS = [195, 210, 225, 240, 255]  # Azimuts cône SW
 
 OUTPUT_JSON = "one_piece_data.json"
-OUTPUT_HTML = "one_piece_app.html"
+OUTPUT_HTML = "index.html"
 
 DEPARTURE_PORTS = [
     {"name": "Yokosuka (JAMSTEC)", "lat": 35.3202, "lon": 139.6493},
