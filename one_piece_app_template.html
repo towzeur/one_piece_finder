@@ -62,9 +62,9 @@
 
       --topbar: 48px;
       --left-w: 290px;
-      /* scoring + details */
-      --right-w: 310px;
-      /* ranking */
+      /* scoring only */
+      --right-w: 380px;
+      /* details + ranking */
     }
 
     /* ═══════════════════════════════════════════
@@ -251,19 +251,19 @@
       border-bottom: none
     }
 
-    /* Scoring takes 45%, details takes 55% when both open */
+    /* Scoring fills full left sidebar */
     #p-scoring {
+      flex: 1;
+      border-bottom: none
+    }
+
+    /* Details takes 45% of right sidebar, ranking takes 55% */
+    #p-details {
       flex: 45 1 0
     }
 
-    #p-details {
-      flex: 55 1 0
-    }
-
-    /* Ranking fills full right sidebar */
     #p-ranking {
-      flex: 1;
-      border-bottom: none
+      flex: 55 1 0
     }
 
     .ph {
@@ -887,7 +887,7 @@
       <button class="tb-btn" id="tb-scoring" onclick="toggleLeft('p-scoring','tb-scoring')">
         ⚖️ Scoring
       </button>
-      <button class="tb-btn on" id="tb-details" onclick="toggleLeft('p-details','tb-details')">
+      <button class="tb-btn on" id="tb-details" onclick="toggleDetails()">
         📊 Details
       </button>
       <button class="tb-btn on" id="tb-ranking" onclick="toggleRight()">
@@ -1089,11 +1089,15 @@
       </div>
     </div>
 
+  </div><!-- /sidebar-left -->
+
+  <!-- ══════ RIGHT SIDEBAR ══════ -->
+  <div id="sidebar-right">
     <!-- Details panel -->
     <div class="panel open" id="p-details">
       <div class="ph">
         <div class="ph-title">📊 Point Details</div>
-        <button class="x-btn" onclick="toggleLeft('p-details','tb-details')">✕</button>
+        <button class="x-btn" onclick="toggleDetails()">✕</button>
       </div>
       <div class="pb" id="p-details-body">
         <div style="text-align:center;padding:28px 0;color:var(--muted);font-size:13px;line-height:1.9">
@@ -1103,10 +1107,7 @@
       </div>
     </div>
 
-  </div><!-- /sidebar-left -->
-
-  <!-- ══════ RIGHT SIDEBAR ══════ -->
-  <div id="sidebar-right">
+    <!-- Ranking panel -->
     <div class="panel open" id="p-ranking">
       <div class="ph">
         <div class="ph-title">
@@ -1337,8 +1338,8 @@
 
       /* ── State ── */
       var MAP = null, DYN = [], HEAT = null, SCORED = [], LAYERS = {}, BASEMAPS = {};
-      var LEFT_PANELS = { scoring: false, details: true };   // details open by default
-      var RIGHT_OPEN = true;                            // ranking open by default
+      var LEFT_OPEN = false;                      // scoring panel open/closed
+      var RIGHT_PANELS = { details: true, ranking: true };  // both open by default
       var LAYERS_OPEN = false;
 
       var CFG = {
@@ -1354,25 +1355,31 @@
 
       /* ── Layout ── */
       function applyLayout() {
-        var anyLeft = LEFT_PANELS.scoring || LEFT_PANELS.details;
-        document.body.classList.toggle('left-open', anyLeft);
-        document.body.classList.toggle('right-open', RIGHT_OPEN);
+        document.body.classList.toggle('left-open', LEFT_OPEN);
+        var anyRight = RIGHT_PANELS.details || RIGHT_PANELS.ranking;
+        document.body.classList.toggle('right-open', anyRight);
       }
 
       window.toggleLeft = function (panelId, btnId) {
-        var key = panelId === 'p-scoring' ? 'scoring' : 'details';
-        LEFT_PANELS[key] = !LEFT_PANELS[key];
-        document.getElementById(panelId).classList.toggle('open', LEFT_PANELS[key]);
-        document.getElementById(btnId).classList.toggle('on', LEFT_PANELS[key]);
+        LEFT_OPEN = !LEFT_OPEN;
+        document.getElementById('p-scoring').classList.toggle('open', LEFT_OPEN);
+        document.getElementById(btnId).classList.toggle('on', LEFT_OPEN);
+        applyLayout();
+      };
+
+      window.toggleDetails = function () {
+        RIGHT_PANELS.details = !RIGHT_PANELS.details;
+        document.getElementById('p-details').classList.toggle('open', RIGHT_PANELS.details);
+        document.getElementById('tb-details').classList.toggle('on', RIGHT_PANELS.details);
         applyLayout();
       };
 
       window.toggleRight = function () {
-        RIGHT_OPEN = !RIGHT_OPEN;
-        document.getElementById('sidebar-right').querySelector('.panel').classList.toggle('open', RIGHT_OPEN);
-        document.getElementById('tb-ranking').classList.toggle('on', RIGHT_OPEN);
+        RIGHT_PANELS.ranking = !RIGHT_PANELS.ranking;
+        document.getElementById('p-ranking').classList.toggle('open', RIGHT_PANELS.ranking);
+        document.getElementById('tb-ranking').classList.toggle('on', RIGHT_PANELS.ranking);
         applyLayout();
-        if (RIGHT_OPEN) renderRanking();
+        if (RIGHT_PANELS.ranking) renderRanking();
       };
 
       window.openLayers = function () {
